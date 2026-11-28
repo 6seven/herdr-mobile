@@ -381,7 +381,10 @@ scrollback (herdr's limit). It is text only: no cursor or mouse.
 - **Bar.** `Browse files` (the pane's folder) and `Pane options`:
   `Wrap lines` (re-flow to the screen, or the exact terminal layout),
   `Duplicate` (start an agent session with the same machine, folder and
-  agent), `Ports`, `Copy title`, `Copy pane id <id>`. `Ports` lists what is
+  agent), `Ports`, `Copy title`, `Copy pane id <id>` and `Close workspace…`.
+  Before closing, check the machine, tab and pane counts and any active
+  agents. Hold `Close workspace` to stop the programs in those panes.
+  Saved files and Git worktrees stay on the machine. `Ports` lists what is
   listening on the machine (`Nothing is listening on this machine.` when
   nothing is): a row is the process name, or `Port <n>`, with `localhost:<n>`
   and the process id under it. It updates by itself while it is open and

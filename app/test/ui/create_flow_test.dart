@@ -1,5 +1,7 @@
 // The plus buttons, the agent form's machine and folder fields, and managing
 // what exists (rename/close workspaces and panes, new tabs).
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herdr_mobile/data/repositories/app_settings.dart';
@@ -287,25 +289,186 @@ void main() {
 
       await tester.tap(find.byTooltip('Workspace actions').first);
       await _flush(tester);
-      await tester.tap(find.text('Close workspace'));
+      await tester.tap(find.text('Close workspace…'));
       await _flush(tester);
 
       expect(find.text('Close payments-api?'), findsOneWidget);
       expect(find.textContaining('2 panes'), findsOneWidget);
       expect(t.paramsOf('workspace.close'), isEmpty, reason: 'not before the confirmation');
+      await quickTap(tester, find.byType(HoldToConfirm));
+      final early = await pressAndHold(tester, find.byType(HoldToConfirm), const Duration(milliseconds: 300));
+      await early.up();
+      await _flush(tester);
+      expect(t.paramsOf('workspace.close'), isEmpty);
 
-      await tester.tap(_button('Close workspace'));
+      await holdFor(tester, find.byType(HoldToConfirm));
       await _flush(tester);
 
       expect(t.paramsOf('workspace.close').single, {'workspace_id': 'w1'});
       await _tearDown(tester, h);
     });
 
+    group('closing the workspace from its terminal', () {
+      Future<void> openOptions(WidgetTester tester) async {
+        await _tap(tester, find.text('title w1:p1'));
+        await _tap(tester, find.byTooltip('Pane options'));
+      }
+
+      Future<void> openConfirmation(WidgetTester tester) async {
+        await openOptions(tester);
+        await _tap(tester, find.text('Close workspace…'));
+      }
+
+      void closeOnHost(HerdrStub stub, String workspaceId) {
+        for (final key in ['panes', 'tabs', 'workspaces']) {
+          (stub.snapshot[key] as List).removeWhere((item) => item['workspace_id'] == workspaceId);
+        }
+      }
+
+      testWidgets('uses the owning workspace and machine and returns only after acknowledgement', (tester) async {
+        final h = await open(tester);
+        final stub = h.stubs['a']!;
+        (stub.snapshot['panes'] as List)[1]['cwd'] = '/work/w2';
+        await h.connection('a').refresh();
+        final reply = Completer<Map<String, dynamic>>();
+        stub.on['workspace.close'] = (_) => reply.future;
+        await openConfirmation(tester);
+        expect(find.text('Close payments-api?'), findsOneWidget);
+        expect(find.textContaining('workstation · 1 tab · 2 panes'), findsOneWidget);
+        expect(find.textContaining('1 agent is working.'), findsOneWidget);
+        await holdFor(tester, find.byType(HoldToConfirm));
+        expect(stub.paramsOf('workspace.close'), [
+          {'workspace_id': 'w1'},
+        ]);
+        expect(find.byType(PaneScreen), findsOneWidget);
+        closeOnHost(stub, 'w1');
+        reply.complete({'type': 'workspace_closed'});
+        await _flush(tester);
+        expect(find.byType(PaneScreen), findsNothing);
+        expect(find.byType(MachineScreen), findsOneWidget);
+        expect(find.text('docs'), findsWidgets);
+        expect(h.stubs['b']!.paramsOf('workspace.close'), isEmpty);
+        expect(stub.paramsOf('worktree.remove'), isEmpty);
+        await _tearDown(tester, h);
+      });
+
+      testWidgets('replacing a pane at the same count interrupts a hold', (tester) async {
+        final h = await open(tester);
+        final stub = h.stubs['a']!;
+        await openConfirmation(tester);
+        final gesture = await pressAndHold(tester, find.byType(HoldToConfirm), const Duration(milliseconds: 300));
+        (stub.snapshot['panes'] as List).first['pane_id'] = 'w1:p3';
+        await h.connection('a').refresh();
+        await _flush(tester);
+        await gesture.up();
+        expect(stub.paramsOf('workspace.close'), isEmpty);
+        await holdFor(tester, find.byType(HoldToConfirm));
+        expect(stub.paramsOf('workspace.close').single, {'workspace_id': 'w1'});
+        await _tearDown(tester, h);
+      });
+
+      testWidgets('reopening the menu while a close is pending shares that request', (tester) async {
+        final h = await open(tester);
+        final stub = h.stubs['a']!;
+        final reply = Completer<Map<String, dynamic>>();
+        stub.on['workspace.close'] = (_) => reply.future;
+        await openConfirmation(tester);
+        await holdFor(tester, find.byType(HoldToConfirm));
+        await _tap(tester, _button('Dismiss'));
+        await _tap(tester, find.byTooltip('Pane options'));
+        await _tap(tester, find.text('Close workspace…'));
+        await holdFor(tester, find.byType(HoldToConfirm));
+        expect(stub.paramsOf('workspace.close').length, 1);
+        closeOnHost(stub, 'w1');
+        reply.complete({'type': 'workspace_closed'});
+        await _flush(tester);
+        expect(find.byType(MachineScreen), findsOneWidget);
+        expect(find.byType(PaneScreen), findsNothing);
+        await _tearDown(tester, h);
+      });
+
+      testWidgets('a change found by the final snapshot requires another hold', (tester) async {
+        final h = await open(tester);
+        final stub = h.stubs['a']!;
+        await openConfirmation(tester);
+        (stub.snapshot['panes'] as List).first['agent_status'] = 'blocked';
+        await holdFor(tester, find.byType(HoldToConfirm));
+        await _flush(tester);
+        expect(stub.paramsOf('workspace.close'), isEmpty);
+        expect(find.textContaining('waiting for input'), findsOneWidget);
+        await holdFor(tester, find.byType(HoldToConfirm));
+        expect(stub.paramsOf('workspace.close').length, 1);
+        await _tearDown(tester, h);
+      });
+
+      testWidgets('disconnect disarms an open confirmation and leaves the menu action disabled', (tester) async {
+        final h = await open(tester);
+        await openConfirmation(tester);
+        final gesture = await pressAndHold(tester, find.byType(HoldToConfirm), const Duration(milliseconds: 300));
+        h.connection('a').goOffline();
+        await _flush(tester);
+        await gesture.up();
+        expect(find.byType(HoldToConfirm), findsNothing);
+        expect(find.textContaining('Reconnect to close this workspace'), findsOneWidget);
+        await _tap(tester, _button('Cancel'));
+        await _tap(tester, find.byTooltip('Pane options'));
+        await _tap(tester, find.text('Close workspace…'));
+        expect(find.textContaining('Reconnect to close this workspace'), findsOneWidget);
+        expect(h.stubs['a']!.paramsOf('workspace.close'), isEmpty);
+        await _tearDown(tester, h);
+      });
+
+      testWidgets('a lost reply is reconciled before returning and never sends another close', (tester) async {
+        final h = await open(tester);
+        final stub = h.stubs['a']!;
+        await openConfirmation(tester);
+        stub.on['workspace.close'] = (_) {
+          closeOnHost(stub, 'w1');
+          throw TimeoutException('lost reply');
+        };
+        await holdFor(tester, find.byType(HoldToConfirm));
+        await _flush(tester);
+        expect(stub.paramsOf('workspace.close').length, 1);
+        expect(find.byType(MachineScreen), findsOneWidget);
+        expect(find.byType(PaneScreen), findsNothing);
+        await _tearDown(tester, h);
+      });
+
+      testWidgets('an unknown result cannot be retried until a fresh snapshot succeeds', (tester) async {
+        final h = await open(tester);
+        final stub = h.stubs['a']!;
+        await openConfirmation(tester);
+        stub.on['workspace.close'] = (_) {
+          stub.on['session.snapshot'] = (_) => throw const HerdrTransportException('unreachable');
+          throw TimeoutException('lost reply');
+        };
+        await holdFor(tester, find.byType(HoldToConfirm));
+        await _flush(tester);
+        expect(find.textContaining('Couldn’t verify whether the workspace closed'), findsOneWidget);
+        expect(find.byType(HoldToConfirm), findsNothing);
+        await _tap(tester, _button('Check status'));
+        expect(stub.paramsOf('workspace.close').length, 1);
+        stub.on.remove('session.snapshot');
+        await _tap(tester, _button('Check status'));
+        expect(find.byType(HoldToConfirm), findsOneWidget);
+        expect(stub.paramsOf('workspace.close').length, 1);
+        stub.on['workspace.close'] = (_) {
+          closeOnHost(stub, 'w1');
+          return {'type': 'workspace_closed'};
+        };
+        await holdFor(tester, find.byType(HoldToConfirm));
+        await _flush(tester);
+        expect(stub.paramsOf('workspace.close').length, 2);
+        expect(find.byType(PaneScreen), findsNothing);
+        await _tearDown(tester, h);
+      });
+    });
+
     testWidgets('cancelling the confirmation closes nothing', (tester) async {
       final h = await open(tester);
       await tester.tap(find.byTooltip('Workspace actions').first);
       await _flush(tester);
-      await tester.tap(find.text('Close workspace'));
+      await tester.tap(find.text('Close workspace…'));
       await _flush(tester);
 
       await tester.tap(_button('Cancel'));
@@ -322,9 +485,9 @@ void main() {
 
       await tester.tap(find.byTooltip('Workspace actions').first);
       await _flush(tester);
-      await tester.tap(find.text('Close workspace'));
+      await tester.tap(find.text('Close workspace…'));
       await _flush(tester);
-      await tester.tap(_button('Close workspace'));
+      await holdFor(tester, find.byType(HoldToConfirm));
       await _flush(tester);
 
       expect(find.byKey(toastKey), findsNothing);
@@ -568,7 +731,7 @@ void main() {
 
       expect(find.text('Worktrees are open · close them first'), findsOneWidget);
       expect(find.text('Remove worktree'), findsNothing, reason: 'the primary is not a linked worktree');
-      await tester.tap(find.text('Close workspace'));
+      await tester.tap(find.text('Close workspace…'));
       await _flush(tester);
 
       expect(find.textContaining('Close payments-api?'), findsNothing);
@@ -607,7 +770,7 @@ void main() {
       await _flush(tester);
 
       expect(find.text('New tab here'), findsOneWidget);
-      expect(find.text('Close workspace'), findsOneWidget);
+      expect(find.text('Close workspace…'), findsOneWidget);
       expect(find.text('New agent session here'), findsNothing);
       expect(find.text('Remove worktree'), findsNothing);
       expect(find.text('Worktrees are open · close them first'), findsNothing);
@@ -788,10 +951,11 @@ void main() {
         };
         // The second `⋯` is w2's (the primary's block comes first).
         await _tap(tester, find.byTooltip('Checkout actions').at(1));
-        await _tap(tester, find.text('Close workspace'));
-        expect(find.textContaining('The folder stays on disk: remove it from Closed worktrees.'), findsOneWidget);
+        await _tap(tester, find.text('Close workspace…'));
+        expect(find.textContaining('under Closed worktrees'), findsOneWidget);
 
-        await _tap(tester, _button('Close workspace'));
+        await holdFor(tester, find.byType(HoldToConfirm));
+        await _flush(tester);
 
         expect(find.text('Closed worktrees · 2'), findsOneWidget);
         await _tearDown(tester, h);

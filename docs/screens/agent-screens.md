@@ -145,7 +145,9 @@ One bar of about 56 dp (`AppTopBar`): back, status glyph and title over
 `agent · machine`, then files and `Pane options` (`⋯`), never more than two
 actions. Why: a third circle cut the title. The options are the one way to the
 pane's actions: `Show chat` (for an agent with both views), `Wrap lines`,
-`Duplicate`, `Copy title`, `Copy pane id <id>` (the raw id lives there, not in the bar). The title
+`Duplicate`, `Copy title`, `Copy pane id <id>` and `Close workspace…`.
+Closing a workspace uses the same live, held confirmation as the machine screen.
+The pane's workspace ID determines which terminals will stop. The title
 is the agent switcher (above), and nothing else hides behind it: no long press,
 no pull-down.
 Where a blocked pane's prompt is

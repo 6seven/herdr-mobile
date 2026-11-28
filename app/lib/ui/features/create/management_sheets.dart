@@ -12,6 +12,7 @@ import '../../../data/words/plural.dart';
 import 'package:herdr_mobile/ui/core/kit.dart';
 
 import '../agents/agent_navigation.dart';
+import 'close_workspace_action.dart';
 import 'machine_actions.dart';
 import 'machine_field.dart' show shortPath;
 import 'new_agent_session_screen.dart';
@@ -50,22 +51,6 @@ Future<void> showWorkspaceActions(BuildContext context, MachineConnection machin
     if (await actions.renameWorkspace(workspace.id, label) case final error?) toast(error);
   }
 
-  Future<void> close() async {
-    final panes = workspace.paneCount;
-    final ok = await showConfirmSheet(
-      navigator.context,
-      title: 'Close $name?',
-      message:
-          '${panes <= 1 ? 'What is running in it stops. This can’t be undone.' : 'Its $panes panes and whatever runs in them stop. This can’t be undone.'}'
-          '${workspace.worktree?.isLinked == true ? ' The folder stays on disk: remove it from Closed worktrees.' : ''}',
-      confirmLabel: 'Close workspace',
-    );
-    if (!ok) return;
-    if (await actions.closeWorkspace(workspace.id) case final error?) toast(error);
-    // A closed worktree's folder is still there: the Closed worktrees list shows it.
-    if (workspace.worktree != null && machine.isLive) unawaited(machine.loadBranches(every: true));
-  }
-
   void newSessionHere(WorkspaceWorktree worktree) {
     // The navigator outlives the sheet that started this.
     unawaited(
@@ -78,20 +63,6 @@ Future<void> showWorkspaceActions(BuildContext context, MachineConnection machin
   }
 
   final worktree = workspace.worktree;
-  // A primary that still has linked worktrees open cannot be closed alone:
-  // herdr refuses (`workspace_group_close_required`) and the phone never sends
-  // `close_group`, so the row says what to do first.
-  final worktreesOpen =
-      worktree != null &&
-      !worktree.isLinked &&
-      machine.snapshot.workspaces.any(
-        (o) =>
-            o.id != workspace.id &&
-            o.worktree != null &&
-            o.worktree!.isLinked &&
-            o.worktree!.repoKey == worktree.repoKey,
-      );
-
   return showActionSheet(
     context,
     title: name,
@@ -114,14 +85,8 @@ Future<void> showWorkspaceActions(BuildContext context, MachineConnection machin
             toaster: toaster,
           ),
         ),
-      SheetAction(
-        label: 'Close workspace',
-        icon: LucideIcons.trash2,
-        destructive: true,
-        onTap: close,
-        unavailable: worktreesOpen ? 'Worktrees are open · close them first' : null,
-      ),
     ],
+    footer: [CloseWorkspaceAction(machineId: machine.profile.id, workspaceId: workspace.id)],
   );
 }
 

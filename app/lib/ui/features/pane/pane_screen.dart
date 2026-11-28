@@ -39,6 +39,7 @@ import '../composer/composer_frame.dart';
 import '../create/new_agent_session_screen.dart' show openNewAgentSession;
 import '../create/session_prefill.dart' show SessionPrefill;
 import '../create/management_sheets.dart' show confirmClosePane;
+import '../create/close_workspace_action.dart';
 import '../dictation/dictation_language_sheet.dart';
 import '../dictation/dictation_session.dart';
 import '../files/files_navigation.dart';
@@ -231,6 +232,15 @@ class _PaneScreenState extends State<PaneScreen> {
         // Fit to the screen or keep the agent's exact layout: a setting
         // changed now and then, so it lives here, not in the bar.
         footer: [
+          CloseWorkspaceAction(
+            machineId: widget.agent.machineId,
+            paneId: _paneId,
+            onClosed: (workspaceId) {
+              if (!mounted || ModalRoute.isCurrentOf(context) != true || !Navigator.canPop(context)) return;
+              final pane = _machine?.paneById(_paneId);
+              if (pane == null || pane.workspaceId == workspaceId) Navigator.pop(context);
+            },
+          ),
           ListenableBuilder(
             listenable: _settings,
             builder: (context, _) =>

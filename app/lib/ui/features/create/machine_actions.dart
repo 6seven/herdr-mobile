@@ -7,22 +7,33 @@ import '../../../data/repositories/machine_connection.dart';
 import '../../../data/services/herdr_api.dart';
 import '../../../data/services/herdr_transport.dart';
 
-/// Renames and closes things on one machine. Every method returns null when it
-/// worked and a sentence for the person when it did not, and refreshes the
-/// machine either way so the lists show what is really there.
+typedef WorkspaceCloseResult = ({String? error, bool needsCheck});
+
+/// Runs a management action on one machine, then refreshes its lists.
 class MachineActions {
   MachineActions(this.machine);
 
   final MachineConnection machine;
+
+  static const openWorktreesReason = 'Worktrees are open · close them first';
 
   Future<String?> renameWorkspace(String workspaceId, String label) =>
       _run(() => machine.api.renameWorkspace(workspaceId, label));
 
   Future<String?> renamePane(String paneId, String label) => _run(() => machine.api.renamePane(paneId, label));
 
-  /// Already gone counts as closed: that is what the person wanted.
-  Future<String?> closeWorkspace(String workspaceId) =>
-      _run(() => machine.api.closeWorkspace(workspaceId), goneIsFine: true);
+  static final _closing = Expando<Map<String, Future<WorkspaceCloseResult>>>();
+
+  Future<WorkspaceCloseResult> closeWorkspace(String workspaceId) {
+    final pending = _closing[machine] ??= {};
+    return pending.putIfAbsent(
+      workspaceId,
+      () => _perform(() => machine.api.closeWorkspace(workspaceId), goneIsFine: true, closedWorkspace: workspaceId)
+          .whenComplete(() {
+            pending.remove(workspaceId);
+          }),
+    );
+  }
 
   Future<String?> closePane(String paneId) => _run(() => machine.api.closePane(paneId), goneIsFine: true);
 
@@ -104,8 +115,16 @@ class MachineActions {
     return null;
   }
 
-  Future<String?> _run(Future<void> Function() call, {bool goneIsFine = false}) async {
+  Future<String?> _run(Future<void> Function() call, {bool goneIsFine = false}) async =>
+      (await _perform(call, goneIsFine: goneIsFine)).error;
+
+  Future<WorkspaceCloseResult> _perform(
+    Future<void> Function() call, {
+    bool goneIsFine = false,
+    String? closedWorkspace,
+  }) async {
     String? problem;
+    var uncertain = false;
     try {
       await call();
     } on HerdrUnsupportedException {
@@ -114,21 +133,41 @@ class MachineActions {
           'herdr${v.isEmpty ? '' : ' $v'} on ${machine.profile.label} can’t do this. '
           'Update herdr on that machine.';
     } on HerdrApiException catch (e) {
-      if (e.isNotFound) {
+      if (closedWorkspace != null && e.code == 'workspace_group_close_required') {
+        problem = openWorktreesReason;
+      } else if (e.isNotFound) {
         problem = goneIsFine ? null : 'It was already closed on the machine.';
       } else {
         problem = e.message;
+        uncertain = e.code == 'timeout';
       }
     } on HerdrTransportException catch (e) {
       problem = e.message;
+      uncertain = !e.fatal;
     } on TimeoutException {
       problem = 'The machine didn’t answer in time.';
+      uncertain = true;
     }
+    var fresh = false;
     try {
-      await machine.refresh().timeout(Dwell.refreshTimeout);
+      if (closedWorkspace == null || machine.isLive) {
+        await machine.refresh().timeout(Dwell.refreshTimeout);
+        fresh = machine.isLive;
+      }
     } on Exception {
       // Offline or slow: events bring the lists up to date when it returns.
     }
-    return problem;
+    if (uncertain && closedWorkspace != null) {
+      if (!fresh) {
+        return (
+          error: 'Couldn’t verify whether the workspace closed. Check its status before trying again.',
+          needsCheck: true,
+        );
+      }
+      problem = machine.snapshot.workspace(closedWorkspace) == null
+          ? null
+          : 'The machine still shows the workspace open. Review it before trying again.';
+    }
+    return (error: problem, needsCheck: false);
   }
 }

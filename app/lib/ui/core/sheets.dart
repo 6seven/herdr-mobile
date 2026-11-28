@@ -358,7 +358,7 @@ Future<bool> showConfirmSheet(
       kind: SheetKind.message,
       actions: [
         if (hold)
-          _HoldConfirmButton(label: confirmLabel, onConfirmed: () => Navigator.of(ctx).pop(true))
+          HoldConfirmButton(label: confirmLabel, onConfirmed: () => Navigator.of(ctx).pop(true))
         else
           AppButton(
             label: confirmLabel,
@@ -383,17 +383,17 @@ Future<bool> showConfirmSheet(
 /// [AppButton] (same height, radius, wash), with the hold's fill under the
 /// label. [HoldToConfirm.onActivate] (a screen reader, a switch) primes it; a
 /// second activation within [Dwell.confirm] confirms.
-class _HoldConfirmButton extends StatefulWidget {
-  const _HoldConfirmButton({required this.label, required this.onConfirmed});
+class HoldConfirmButton extends StatefulWidget {
+  const HoldConfirmButton({super.key, required this.label, required this.onConfirmed});
 
   final String label;
   final VoidCallback onConfirmed;
 
   @override
-  State<_HoldConfirmButton> createState() => _HoldConfirmButtonState();
+  State<HoldConfirmButton> createState() => _HoldConfirmButtonState();
 }
 
-class _HoldConfirmButtonState extends State<_HoldConfirmButton> {
+class _HoldConfirmButtonState extends State<HoldConfirmButton> {
   Timer? _unprime;
   bool _primed = false;
 

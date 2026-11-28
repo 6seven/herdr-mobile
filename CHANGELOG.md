@@ -4,6 +4,12 @@ What changed for the person using herdr mobile, newest first. Versions follow
 `0.1.x` patch releases; each section is the release notes of its GitHub
 release.
 
+## [Unreleased]
+
+- Open `Pane options` in a terminal and choose `Close workspace…` to see
+  which workspace, panes and active agents are affected. Hold to close it
+  and return to the previous screen. Saved files and Git worktrees stay on disk.
+
 ## [0.1.72] - 2026-11-28
 
 ### Update the personal Android app from GitHub
