@@ -81,7 +81,7 @@ class ReleaseInfo {
   /// place a release file may come from. Compared as a parsed address, not a
   /// string prefix: dot segments, userinfo, a port or a query would pass a
   /// prefix test and name another repository or host.
-  static bool isReleaseFile(String url, String version, String name) {
+  static bool isReleaseFile(String url, String version, String name, {String repository = appRepository}) {
     final uri = Uri.tryParse(url);
     return uri != null &&
         uri.scheme == 'https' &&
@@ -90,7 +90,7 @@ class ReleaseInfo {
         uri.userInfo.isEmpty &&
         !uri.hasQuery &&
         !uri.hasFragment &&
-        uri.path == '/$appRepository/releases/download/v$version/$name';
+        uri.path == '/$repository/releases/download/v$version/$name';
   }
 
   /// The release's page, built from the version: never taken from a server.
@@ -249,12 +249,12 @@ class ReleaseClip {
 
   static final _line = RegExp(r'^\[!\[([^\]\n]+)\]\(([^)\s]+)\)\]\(([^)\s]+)\)[ \t]*$', multiLine: true);
 
-  static ReleaseClip? find(String notes, String version) {
+  static ReleaseClip? find(String notes, String version, {String repository = appRepository}) {
     for (final m in _line.allMatches(notes)) {
       final poster = m.group(2)!;
       final video = m.group(3)!;
-      if (ReleaseInfo.isReleaseFile(poster, version, '$version-whats-new.jpg') &&
-          ReleaseInfo.isReleaseFile(video, version, '$version-whats-new.mp4')) {
+      if (ReleaseInfo.isReleaseFile(poster, version, '$version-whats-new.jpg', repository: repository) &&
+          ReleaseInfo.isReleaseFile(video, version, '$version-whats-new.mp4', repository: repository)) {
         return ReleaseClip(label: m.group(1)!.trim(), poster: poster, video: video, line: m.group(0)!);
       }
     }

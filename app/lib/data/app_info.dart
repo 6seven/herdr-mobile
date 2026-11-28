@@ -5,7 +5,7 @@
 const appVersion = '0.1.71';
 
 /// Where the source and releases live, as `owner/name`.
-const appRepository = 'tuan3w/herdr-mobile';
+const appRepository = '6seven/herdr-mobile';
 
 /// The repository's page.
 const appRepositoryUrl = 'https://github.com/$appRepository';

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:herdr_mobile/data/app_info.dart';
 import 'package:herdr_mobile/data/models/release_info.dart';
 import 'package:herdr_mobile/data/services/release_feed.dart';
 
@@ -10,17 +11,24 @@ void main() {
   late HttpServer server;
   late int status;
   late String body;
+  String? releaseList;
   String? location;
   String? userAgent;
 
   setUp(() async {
     status = 200;
     body = '';
+    releaseList = null;
     location = null;
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     unawaited(
       server.forEach((req) async {
         userAgent = req.headers.value(HttpHeaders.userAgentHeader);
+        if (req.uri.path == '/releases' && req.uri.queryParameters['per_page'] == '1' && releaseList != null) {
+          req.response.write(releaseList);
+          await req.response.close();
+          return;
+        }
         req.response.statusCode = status;
         if (location != null) req.response.headers.set(HttpHeaders.locationHeader, location!);
         req.response.write(body);
@@ -31,10 +39,10 @@ void main() {
 
   tearDown(() => server.close(force: true));
 
-  GitHubReleaseFeed feed() => GitHubReleaseFeed(url: Uri.parse('http://127.0.0.1:${server.port}/latest'));
+  GitHubReleaseFeed feed() => GitHubReleaseFeed(url: Uri.parse('http://127.0.0.1:${server.port}/releases/latest'));
 
   String release(String tag, {Object? size = 10}) {
-    final base = 'https://github.com/tuan3w/herdr-mobile/releases/download/$tag';
+    final base = '$appRepositoryUrl/releases/download/$tag';
     return jsonEncode({
       'tag_name': tag,
       'assets': [
@@ -62,6 +70,17 @@ void main() {
     expect(await feed().newerThan(current), isNull);
     body = release('v0.1.5');
     expect(await feed().newerThan(current), isNull);
+  });
+
+  test('a reachable fork with no published stable release has no update', () async {
+    status = 404;
+    for (final list in ['[]', '[{"prerelease":true}]']) {
+      releaseList = list;
+      expect(await feed().newerThan(current), isNull);
+    }
+    status = 200;
+    body = release('v0.1.7');
+    expect((await feed().newerThan(current))?.fileName, 'herdr-mobile-0.1.7.apk');
   });
 
   test('a limited, missing or broken GitHub is an error, not "up to date"', () async {

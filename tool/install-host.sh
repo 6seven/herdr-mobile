@@ -2,7 +2,7 @@
 # Installs herdr-host, the host-side helper the phone runs over SSH, from a
 # GitHub release. No Rust, no checkout, no interpreter: the binary is self-contained.
 #
-#   curl -fsSL https://github.com/tuan3w/herdr-mobile/releases/latest/download/install-host.sh | sh
+#   curl -fsSL https://github.com/6seven/herdr-mobile/releases/latest/download/install-host.sh | sh
 #   VERSION=v0.1.70 sh install-host.sh              # a specific release
 #
 # The download is checked against the release's herdr-host-SHA256SUMS before it is
@@ -17,7 +17,7 @@
 # keeper_command.dart's keeperInstallCommand (a test keeps the two in step).
 set -eu
 
-repo="tuan3w/herdr-mobile"
+repo="6seven/herdr-mobile"
 bin_dir="$HOME/.herdr-mobile/bin"
 if [ -n "${HERDR_HOST_BASE_URL:-}" ]; then
   base="$HERDR_HOST_BASE_URL"

@@ -31,7 +31,7 @@ abstract interface class UpdateStore {
 
 class PrefsUpdateStore implements UpdateStore {
   static const _auto = 'update.auto.v1';
-  static const _last = 'update.lastCheck.v1';
+  static const _last = 'update.lastCheck.v1.$appRepository';
   static const _release = 'update.release.v1';
 
   @override

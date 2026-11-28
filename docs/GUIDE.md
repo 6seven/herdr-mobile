@@ -23,8 +23,8 @@ Android APK only.
 
 **The agent helper.** The first time the app connects to a machine it puts a
 small program there, `herdr-host` (about 1.4 MB), under
-`~/.herdr-mobile/bin/`. The machine downloads it itself, from this app
-version's release on GitHub, checks it against the release's checksum list and
+`~/.herdr-mobile/bin/`. The machine downloads its pinned version from
+GitHub, checks it against the release's checksum list and
 installs it for the user you sign in as (no root). It needs `curl` or `wget`,
 `sha256sum` or `shasum`, and a way to reach github.com; there is nothing to
 install by hand and **no `python3` is needed**. Builds exist for Linux and
@@ -44,12 +44,12 @@ missing instead of pretending:
 
 There are no agent sessions, no file uploads (so nothing can be attached to a
 message), no `Ports` list, and `Made` shows `Status unknown` for servers, because
-all of those need the helper. To put it there by hand, run on the machine
-`curl -fsSL https://github.com/tuan3w/herdr-mobile/releases/latest/download/install-host.sh | VERSION=v<app version> sh`.
+all of those need the helper. For the personal APK, the manual install is
+`curl -fsSL https://github.com/tuan3w/herdr-mobile/releases/download/v0.1.71/install-host.sh | VERSION=v0.1.71 sh`.
 A machine with no internet at all can take the release's
 `herdr-host-<os>-<arch>`, `herdr-host-SHA256SUMS` and `install-host.sh` by
 other means and run
-`HERDR_HOST_BASE_URL=file:///that/folder VERSION=v<app version> sh install-host.sh`.
+`HERDR_HOST_BASE_URL=file:///that/folder VERSION=v<helper version> sh install-host.sh`.
 
 With herdr older than 0.9 the app can only reach the default herdr session,
 at `~/.config/herdr/herdr.sock`, unless you give the socket path under
@@ -66,7 +66,7 @@ subsystem, which most sshd setups have enabled.
 ## 2. Install
 
 1. On the phone, open the
-   [Releases page](https://github.com/tuan3w/herdr-mobile/releases) and download
+   [Releases page](https://github.com/6seven/herdr-mobile/releases) and download
    `herdr-mobile-<version>.apk`. One APK covers every supported phone.
 2. Optional but recommended: check the download. Each release has a
    `SHA256SUMS` file. On a computer, put both files in one folder and run:
@@ -835,6 +835,6 @@ notice names it; close the page to let it go).
 
 **Can I undo an answer?** No. Reviews can be undone, answers can't.
 
-**Where is the source?** <https://github.com/tuan3w/herdr-mobile>. For
+**Where is the source?** <https://github.com/6seven/herdr-mobile>. For
 technical detail see [AGENT_SESSIONS.md](AGENT_SESSIONS.md),
 [ALERTS.md](ALERTS.md) and [DESIGN.md](DESIGN.md).

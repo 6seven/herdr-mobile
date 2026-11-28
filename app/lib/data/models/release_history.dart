@@ -15,8 +15,9 @@ class ReleaseNotes {
   /// The section without its `## [version]` line: the same Markdown the GitHub release carries.
   final String notes;
 
-  /// The walkthrough clip the notes lead with, or null (see [ReleaseClip]).
-  ReleaseClip? get clip => ReleaseClip.find(notes, version);
+  /// Walkthroughs in the bundled history may belong to a release from before the fork.
+  ReleaseClip? get clip =>
+      ReleaseClip.find(notes, version) ?? ReleaseClip.find(notes, version, repository: 'tuan3w/herdr-mobile');
 }
 
 final _section = RegExp(r'^## \[(\d+\.\d+\.\d+)\](?: - (\d{4}-\d{2}-\d{2}))?\s*$');

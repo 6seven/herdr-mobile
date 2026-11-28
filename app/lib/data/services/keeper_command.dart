@@ -6,9 +6,7 @@ import '../app_info.dart';
 // keeper"). The helper is the `herdr-host` binary (rust/crates/host): one
 // self-contained file per platform, shipped in the git release with
 // `herdr-tui` and installed once per host by [keeperInstallCommand] to
-// `~/.herdr-mobile/bin/herdr-host-<appVersion>`: the app runs exactly the build
-// it was released with, and two apps of different versions on one host each find
-// their own.
+// `~/.herdr-mobile/bin/herdr-host-<version>`: each app runs its pinned helper.
 //
 // Only two commands remain, because everything else is a stream on the one
 // `herdr-host serve` channel (`lib/data/host/host_link.dart`): [hostServeCommand]
@@ -18,9 +16,11 @@ import '../app_info.dart';
 //   65  serve: the binary is not installed on the host: run
 //       [keeperInstallCommand], then the command again
 
-/// Where the helper lives on the host, as the commands find it: one file per app
-/// version.
-const _bin = '\$HOME/.herdr-mobile/bin/herdr-host-$appVersion';
+// APK-only builds reuse the upstream helper that speaks this fork's host protocol.
+const _upstreamVersion = '0.1.71';
+const _useUpstream = bool.fromEnvironment('HERDR_USE_UPSTREAM_HOST') || appVersion == _upstreamVersion;
+const _hostVersion = _useUpstream ? _upstreamVersion : appVersion;
+const _bin = '\$HOME/.herdr-mobile/bin/herdr-host-$_hostVersion';
 
 /// `sh -c '<decode and eval>'` over base64 text. The login shell (fish, csh and
 /// tcsh included) sees ONE single-quoted word and nothing else: no `$( )`, no
@@ -48,7 +48,7 @@ exec "\$b" serve
 ''');
 
 /// The host install: fetch `herdr-host` for the host's platform from the git
-/// release of this app's version (`VERSION=v<appVersion>`), check it against
+/// release pinned by this build, check it against
 /// `herdr-host-SHA256SUMS`, and put it in place at
 /// `~/.herdr-mobile/bin/herdr-host-<version>` (0700) by a rename, so a keeper
 /// that is running keeps running. Pure shell — no Rust, no
@@ -67,7 +67,7 @@ const _installScript = r'''
 # Installs herdr-host, the host-side helper the phone runs over SSH, from a
 # GitHub release. No Rust, no checkout, no interpreter: the binary is self-contained.
 #
-#   curl -fsSL https://github.com/tuan3w/herdr-mobile/releases/latest/download/install-host.sh | sh
+#   curl -fsSL https://github.com/6seven/herdr-mobile/releases/latest/download/install-host.sh | sh
 #   VERSION=v0.1.70 sh install-host.sh              # a specific release
 #
 # The download is checked against the release's herdr-host-SHA256SUMS before it is
@@ -82,7 +82,7 @@ const _installScript = r'''
 # keeper_command.dart's keeperInstallCommand (a test keeps the two in step).
 set -eu
 
-repo="tuan3w/herdr-mobile"
+repo="6seven/herdr-mobile"
 bin_dir="$HOME/.herdr-mobile/bin"
 if [ -n "${HERDR_HOST_BASE_URL:-}" ]; then
   base="$HERDR_HOST_BASE_URL"
@@ -153,10 +153,10 @@ printf '{"ok":true}\n'
 /// run once per host, when another command exits 65. See [keeperInstallCommand]
 /// for what it does; nothing is written to the channel's stdin.
 String keeperInstallCommand() {
-  // The release of this app's version, not `latest`: a newer release may speak
-  // a protocol this app does not. The assignment comes before the script's own
-  // text, which the test keeps equal to tool/install-host.sh.
-  final command = _wrap("VERSION='v$appVersion'; export VERSION\n$_installScript");
+  const mirror = _useUpstream
+      ? 'export HERDR_HOST_BASE_URL="\${HERDR_HOST_BASE_URL:-https://github.com/tuan3w/herdr-mobile/releases/download/v$_hostVersion}"\n'
+      : '';
+  final command = _wrap("VERSION='v$_hostVersion'; export VERSION\n$mirror$_installScript");
   if (command.length > 9000) {
     throw StateError('the install command is over the Dropbear exec cap of 9000 bytes');
   }

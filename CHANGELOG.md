@@ -4,6 +4,11 @@ What changed for the person using herdr mobile, newest first. Versions follow
 `0.1.x` patch releases; each section is the release notes of its GitHub
 release.
 
+## [Unreleased]
+
+- `Check for updates` reads releases from `6seven/herdr-mobile`.
+- In agent and shell panes, `shift+←` is the first quick key. Hold it to repeat.
+
 ## [0.1.71] - 2026-11-28
 
 ### Find files and see photos faster

@@ -25,6 +25,8 @@ void main() {
   }
 
   group('commands', () {
+    const helperVersion = bool.fromEnvironment('HERDR_USE_UPSTREAM_HOST') ? '0.1.71' : appVersion;
+
     test('probe lists the routes the host can run', () async {
       final h = await newHost();
       final routes = await h.agentHost.available();
@@ -40,7 +42,7 @@ void main() {
       expect(keeperInstallCommand().length, lessThan(9000));
     });
 
-    test('the install command pins this app version and carries tool/install-host.sh verbatim', () {
+    test('the install command pins the matching helper and carries tool/install-host.sh verbatim', () {
       // The phone embeds the installer in keeper_command.dart; the repo file is
       // the source of truth. Decode the command's base64 and check it is the
       // file behind the version assignment, so the two cannot drift.
@@ -49,7 +51,13 @@ void main() {
       final m = RegExp(r'echo (\S+) \|').firstMatch(keeperInstallCommand());
       expect(m, isNotNull);
       final embedded = utf8.decode(base64.decode(m![1]!));
-      expect(embedded, startsWith("VERSION='v$appVersion'; export VERSION\n"));
+      expect(embedded, startsWith("VERSION='v$helperVersion'; export VERSION\n"));
+      if (helperVersion == '0.1.71') {
+        expect(
+          embedded.split('#!/bin/sh').first,
+          contains('https://github.com/tuan3w/herdr-mobile/releases/download/v0.1.71'),
+        );
+      }
       expect(embedded, endsWith(file.readAsStringSync()));
     });
 
@@ -57,7 +65,7 @@ void main() {
       final m = RegExp(r'echo (\S+) \|').firstMatch(hostServeCommand());
       expect(m, isNotNull);
       final script = utf8.decode(base64.decode(m![1]!));
-      expect(script, contains('herdr-host-$appVersion'));
+      expect(script, contains('herdr-host-$helperVersion'));
       expect(script.trimRight().split('\n').last, r'exec "$b" serve');
     });
 

@@ -306,10 +306,26 @@ app). For a build you will not publish, pass
 keystore backed up: an update only installs over an earlier release if it is
 signed with the same key.
 
+### Packaging the personal Android build
+
+Run `tool/package-local-apk.sh` on the Mac that signed the first `.local` APK.
+It writes `herdr-mobile-X.Y.Z.apk` and `SHA256SUMS` to
+`local/builds/X.Y.Z+N/`. Keep the signing keystore used for the installed
+copy. The first personal build uses this Mac's Android debug keystore.
+
+For the next phone update, first bump the patch version in `app/pubspec.yaml`
+and `app/lib/data/app_info.dart`, and increment the `+N` Android build number.
+Run the script and attach its APK and checksum to a published, stable
+`vX.Y.Z` release on the fork. The updater compares X.Y.Z.
+The 0.1.71+5109 build switches the phone to the
+fork and can be installed directly over 0.1.71+5108. APK-only builds use
+the upstream 0.1.71 host helper. When the host protocol changes, ship the
+corresponding helper as part of a full release.
+
 ### What the in-app update reads from a release
 
-Settings > Update (`data/repositories/app_update.dart`) offers whatever
-`releases/latest` on GitHub names, so a release is only offered if it keeps
+Settings > About > Check for updates (`data/repositories/app_update.dart`)
+reads the latest published release of `6seven/herdr-mobile`, so a release is only offered if it keeps
 this shape (the release workflow produces it; so must a by-hand upload):
 
 - the tag is `vX.Y.Z` (a tag like `v0.2.0-rc1` is never offered);
@@ -326,10 +342,10 @@ this shape (the release workflow produces it; so must a by-hand upload):
   who reads it before tapping Download. A first line
   `[![label](…/X.Y.Z-whats-new.jpg)](…/X.Y.Z-whats-new.mp4)` becomes the sheet's
   poster and play button (`ReleaseClip`; both files of that release only);
-- every URL must start with `https://github.com/tuan3w/herdr-mobile/releases/download/`;
+- every asset URL must start with `https://github.com/6seven/herdr-mobile/releases/download/`;
   anything else is ignored.
 
-The APK is downloaded to `cache/updates/` (resumable `.part`, renamed only after
+The APK is downloaded to `cache/updates/6seven/herdr-mobile/` (resumable `.part`, renamed only after
 the SHA-256 matched) and handed to Android's installer through
 `UpdateFileProvider` (`res/xml/update_paths.xml` limits it to that folder).
 Android installs it only when it is signed with the same key as the installed
@@ -342,7 +358,7 @@ download/verify code are tested; Android's dialog is not).
 `release.yml` builds `herdr-host` for Linux and macOS (x86-64 and arm64) in the
 same job as `herdr-tui` and publishes `herdr-host-<os>-<arch>`,
 `herdr-host-SHA256SUMS` and `install-host.sh` in the same release as the APK.
-Why the same release: the app pins the helper to its own version
+Full releases pin the helper to the app version
 (`~/.herdr-mobile/bin/herdr-host-<appVersion>`), and the installer downloads that
 exact tag, so an updated app always finds its helper, and the two never
 disagree about the wire.

@@ -104,6 +104,7 @@ class GitHubReleaseFeed implements ReleaseFeed {
   final Uri _url;
 
   static const _timeout = Duration(seconds: 15);
+  static const _headers = {HttpHeaders.acceptHeader: 'application/vnd.github+json'};
 
   /// More than any release notes need; a bigger answer is not one.
   static const _maxBytes = 1 << 20;
@@ -113,6 +114,7 @@ class GitHubReleaseFeed implements ReleaseFeed {
     final client = _client()..connectionTimeout = const Duration(seconds: 10);
     try {
       final body = await _get(client).timeout(_timeout);
+      if (body == null) return null;
       final Object? json;
       try {
         json = jsonDecode(body);
@@ -131,12 +133,25 @@ class GitHubReleaseFeed implements ReleaseFeed {
     }
   }
 
-  Future<String> _get(HttpClient client) async {
-    final response = await openGet(client, _url, headers: {HttpHeaders.acceptHeader: 'application/vnd.github+json'});
-    if (response.statusCode != 200) {
-      await response.drain<void>();
-      throw httpFailure(response.statusCode);
+  Future<String?> _get(HttpClient client) async {
+    final response = await openGet(client, _url, headers: _headers);
+    if (response.statusCode == HttpStatus.ok) return readLimited(response, _maxBytes);
+    await response.drain<void>();
+    if (response.statusCode != HttpStatus.notFound) throw httpFailure(response.statusCode);
+
+    // GitHub returns 404 for both an inaccessible repository and one without a stable release.
+    final listUrl = _url.replace(
+      pathSegments: _url.pathSegments.take(_url.pathSegments.length - 1),
+      queryParameters: {'per_page': '1'},
+    );
+    final listing = await openGet(client, listUrl, headers: _headers);
+    if (listing.statusCode != HttpStatus.ok) {
+      await listing.drain<void>();
+      throw httpFailure(listing.statusCode);
     }
-    return readLimited(response, _maxBytes);
+    final entries = jsonDecode(await readLimited(listing, _maxBytes));
+    if (entries is! List<Object?>) throw _unreadable;
+    if (entries.every((r) => r is Map<String, Object?> && (r['prerelease'] == true || r['draft'] == true))) return null;
+    throw httpFailure(response.statusCode);
   }
 }

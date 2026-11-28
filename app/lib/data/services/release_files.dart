@@ -5,6 +5,7 @@ import 'dart:isolate';
 import 'package:crypto/crypto.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../app_info.dart';
 import '../models/release_info.dart';
 import 'release_feed.dart';
 
@@ -73,7 +74,7 @@ class HttpReleaseFiles implements ReleaseFiles {
   final Duration stall;
 
   static Future<Directory> _defaultDirectory() async =>
-      Directory('${(await getApplicationCacheDirectory()).path}/updates');
+      Directory('${(await getApplicationCacheDirectory()).path}/updates/$appRepository');
 
   static const _progressEvery = Duration(milliseconds: 250);
   static final _hex = RegExp(r'^[0-9a-f]{64}$');

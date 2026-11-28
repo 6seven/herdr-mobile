@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:herdr_mobile/data/app_info.dart';
 import 'package:herdr_mobile/data/models/release_info.dart';
 import 'package:herdr_mobile/data/services/release_files.dart';
 
@@ -88,7 +89,7 @@ class _Server {
     version: '0.1.7',
     apkUrl: 'http://127.0.0.1:${http.port}/herdr-mobile-0.1.7.apk',
     size: apk.length,
-    pageUrl: 'https://github.com/tuan3w/herdr-mobile/releases/tag/v0.1.7',
+    pageUrl: '$appRepositoryUrl/releases/tag/v0.1.7',
     notes: '',
     sha256: sha,
     sumsUrl: sha == null ? 'http://127.0.0.1:${http.port}/SHA256SUMS' : null,

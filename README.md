@@ -1,6 +1,6 @@
 # herdr mobile
 
-**[tuan3w.github.io/herdr-mobile](https://tuan3w.github.io/herdr-mobile/)** · [Download](https://github.com/tuan3w/herdr-mobile/releases/latest) · [Star](https://github.com/tuan3w/herdr-mobile) · [User guide](docs/GUIDE.md)
+**[tuan3w.github.io/herdr-mobile](https://tuan3w.github.io/herdr-mobile/)** · [Download](https://github.com/6seven/herdr-mobile/releases/latest) · [Star](https://github.com/tuan3w/herdr-mobile) · [User guide](docs/GUIDE.md)
 
 Your coding agents, in your pocket. herdr mobile shows every agent on every
 machine you run [herdr](https://herdr.dev) on, tells you the moment one needs
@@ -102,7 +102,7 @@ The app's security rules:
 ## Install (Android)
 
 Download `herdr-mobile-<version>.apk` from
-[Releases](https://github.com/tuan3w/herdr-mobile/releases), allow installs from
+[Releases](https://github.com/6seven/herdr-mobile/releases), allow installs from
 unknown sources, and open it. One APK covers every Android 7.0+ phone (32- and 64-bit
 ARM). Check it against `SHA256SUMS`.
 

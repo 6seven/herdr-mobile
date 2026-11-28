@@ -2,26 +2,27 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:herdr_mobile/data/app_info.dart';
 import 'package:herdr_mobile/data/models/release_info.dart';
 import 'package:herdr_mobile/data/repositories/app_update.dart';
 import 'package:herdr_mobile/data/services/apk_installer.dart';
 
 import 'support/update_fakes.dart';
 
-const _base = 'https://github.com/tuan3w/herdr-mobile/releases/download/v0.1.7';
+const _base = '$appRepositoryUrl/releases/download/v0.1.7';
 
 ReleaseInfo _release([String version = '0.1.7']) => ReleaseInfo(
   version: version,
-  apkUrl: '$_base/herdr-mobile-$version.apk',
+  apkUrl: '$appRepositoryUrl/releases/download/v$version/herdr-mobile-$version.apk',
   size: 1000,
-  pageUrl: 'https://github.com/tuan3w/herdr-mobile/releases/tag/v$version',
+  pageUrl: '$appRepositoryUrl/releases/tag/v$version',
   notes: '### Better\n\n- a thing',
   sha256: 'a' * 64,
 );
 
 Map<String, Object?> _github({String tag = 'v0.1.7', List<Map<String, Object?>>? assets}) => {
   'tag_name': tag,
-  'html_url': 'https://github.com/tuan3w/herdr-mobile/releases/tag/$tag',
+  'html_url': '$appRepositoryUrl/releases/tag/$tag',
   'body': '  notes  ',
   'assets':
       assets ??
@@ -122,15 +123,19 @@ void main() {
       expect(asset('$_base/../../../../other/repo/releases/download/v1/herdr-mobile-0.1.7.apk'), 'refused');
       expect(asset('$_base/herdr-mobile-0.1.7.apk?x=1'), 'refused');
       expect(
-        asset('https://github.com:8443/tuan3w/herdr-mobile/releases/download/v0.1.7/herdr-mobile-0.1.7.apk'),
+        asset('https://github.com:8443/$appRepository/releases/download/v0.1.7/herdr-mobile-0.1.7.apk'),
         'refused',
       );
       expect(
-        asset('https://user@github.com/tuan3w/herdr-mobile/releases/download/v0.1.7/herdr-mobile-0.1.7.apk'),
+        asset('https://user@github.com/$appRepository/releases/download/v0.1.7/herdr-mobile-0.1.7.apk'),
         'refused',
       );
       expect(asset('https://github.com/other/repo/releases/download/v0.1.7/herdr-mobile-0.1.7.apk'), 'refused');
-      expect(asset('http://github.com/tuan3w/herdr-mobile/releases/download/v0.1.7/herdr-mobile-0.1.7.apk'), 'refused');
+      expect(
+        asset('https://github.com/tuan3w/herdr-mobile/releases/download/v0.1.7/herdr-mobile-0.1.7.apk'),
+        'refused',
+      );
+      expect(asset('http://github.com/$appRepository/releases/download/v0.1.7/herdr-mobile-0.1.7.apk'), 'refused');
     });
 
     test('a field of the wrong type is read as missing', () {
@@ -144,6 +149,7 @@ void main() {
     test('a remembered release survives a restart, but not tampering', () {
       final r = _release();
       expect(ReleaseInfo.decode(r.encode()), r);
+      expect(ReleaseInfo.decode(r.encode().replaceAll(appRepository, 'tuan3w/herdr-mobile')), isNull);
       expect(ReleaseInfo.decode(r.encode().replaceAll('github.com', 'evil.example')), isNull);
       expect(ReleaseInfo.decode('not json'), isNull);
     });
