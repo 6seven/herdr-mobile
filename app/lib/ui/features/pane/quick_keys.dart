@@ -13,11 +13,11 @@ import 'key_modifiers.dart';
 const quickKeysHeight = 44.0;
 
 sealed class _Key {
-  const _Key(this.label, {this.icon, String? semantic}) : semantic = semantic ?? label;
+  const _Key(this.label, {this.icon, this.semantic});
 
   final String label;
   final IconData? icon;
-  final String semantic;
+  final String? semantic;
 }
 
 /// Presses herdr key combo(s). With [repeat], holding the key repeats it.
@@ -47,15 +47,15 @@ const _up = _Send('', ['up'], icon: LucideIcons.arrowUp, semantic: 'Up', repeat:
 const _down = _Send('', ['down'], icon: LucideIcons.arrowDown, semantic: 'Down', repeat: true);
 const _left = _Send('', ['left'], icon: LucideIcons.arrowLeft, semantic: 'Left', repeat: true);
 const _right = _Send('', ['right'], icon: LucideIcons.arrowRight, semantic: 'Right', repeat: true);
+const _shiftLeft = _Send('shift+←', ['shift+left'], semantic: 'Shift + Left', repeat: true);
 
-// Prompt keys come first (esc, up, down, enter, space: it toggles a checkbox
-// row), then the two that write (new line, slash: it opens the command
-// palette), so all seven fit a 412dp phone without scrolling.
 const _agentKeys = <_Key>[
+  _shiftLeft,
   _Send('esc', ['esc']),
   _up,
   _down,
   _Send('', ['enter'], icon: LucideIcons.cornerDownLeft, semantic: 'Enter'),
+  // Space toggles a checkbox in an agent prompt.
   _Send('', ['space'], icon: LucideIcons.space, semantic: 'Space'),
   _Insert('', '\n', icon: LucideIcons.pilcrow, semantic: 'New line'),
   _Insert('/', '/'),
@@ -72,6 +72,7 @@ const _agentKeys = <_Key>[
 // A shell has no newline key (a pasted line would run) but needs the symbols a
 // phone keyboard hides on its second page.
 const _shellKeys = <_Key>[
+  _shiftLeft,
   _Send('esc', ['esc']),
   _up,
   _down,
@@ -151,12 +152,12 @@ class QuickKeys extends StatelessWidget {
     );
   }
 
-  /// Icon keys are named; text keys are read from their text.
+  /// Icon and symbol keys have spoken names. Other keys read their text.
   static Widget _cap(_Key key, {required VoidCallback? onTap, Future<void> Function()? onRepeat, bool? active}) =>
       KeyCap(
         label: key.icon == null ? key.label : null,
         icon: key.icon,
-        semanticLabel: key.icon != null ? key.semantic : null,
+        semanticLabel: key.semantic,
         onTap: onTap,
         onRepeat: onRepeat,
         active: active,

@@ -397,7 +397,8 @@ scrollback (herdr's limit). It is text only: no cursor or mouse.
 - **Key row** (`Show keys` / `Hide keys`). Keys a phone keyboard lacks. For
   an agent: esc, arrows, Enter, space, new line, `/`, `@`, ctrl, alt, tab,
   shift+tab, ctrl+c. For a shell: esc, arrows, Enter, ctrl, alt, tab, ctrl+c,
-  ctrl+d and `/ ~ - |`. Holding an arrow repeats it.
+  ctrl+d and `/ ~ - |`. Both rows start with `shift+←` (Shift+Left).
+  Holding an arrow repeats it.
 - **Ctrl and Alt** apply to the next key only: tap ctrl, then type `r`, and
   the pane gets ctrl+r.
 - **Slash palette.** Type `/` at the start of the message box in an agent

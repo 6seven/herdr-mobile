@@ -612,6 +612,43 @@ void main() {
   });
 
   group('quick keys', () {
+    Future<void> tapKey(WidgetTester tester, Finder key) async {
+      await tester.scrollUntilVisible(
+        key,
+        120,
+        scrollable: find.descendant(of: find.byType(QuickKeys), matching: find.byType(Scrollable)),
+      );
+      await tester.pump();
+      await tester.tap(key);
+      await tester.pump();
+    }
+
+    for (final kind in ['claude', null]) {
+      testWidgets('the first quick key sends Shift + Left for ${kind ?? 'shell'}', (tester) async {
+        tester.view.physicalSize = const Size(320, 640);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        transport.snapshot = snapshotJson(panes: [(id: _pane, ws: 'w1', agent: kind, status: 'idle')]);
+        await pumpPane(tester);
+        await tester.enterText(composer(), 'draft');
+        await tester.pump();
+
+        final firstKey = find.descendant(of: find.byType(QuickKeys), matching: find.byType(KeyCap)).first;
+        expect(tester.getSemantics(firstKey).label, 'Shift + Left');
+        await tester.tap(firstKey);
+        await tester.pump();
+
+        expect(transport.calls.where((call) => call.$1 == 'pane.send_keys').map((call) => call.$2), [
+          {
+            'pane_id': _pane,
+            'keys': ['shift+left'],
+          },
+        ]);
+        expect(tester.widget<TextField>(composer()).controller!.text, 'draft');
+        await teardown(tester);
+      });
+    }
+
     testWidgets('press the keys they are labelled with', (tester) async {
       // Wide enough for the whole row: the keys past the first six scroll.
       tester.view.physicalSize = const Size(1400, 900);
@@ -655,10 +692,8 @@ void main() {
       await pumpPane(tester);
 
       await tester.tap(find.text('ctrl'));
-      await tester.tap(find.text('alt'));
-      await tester.pump();
-      await tester.tap(find.bySemanticsLabel('Left'));
-      await tester.pump();
+      await tapKey(tester, find.text('alt'));
+      await tapKey(tester, find.bySemanticsLabel('Left'));
       await tester.tap(find.bySemanticsLabel('Left'));
       await tester.pump();
 
@@ -672,11 +707,7 @@ void main() {
 
       await tester.tap(find.text('ctrl'));
       await tester.pump();
-      // The key row scrolls: at 800dp this key is past the edge.
-      await tester.ensureVisible(find.text('shift+tab'));
-      await tester.pump();
-      await tester.tap(find.text('shift+tab'));
-      await tester.pump();
+      await tapKey(tester, find.text('shift+tab'));
       await tester.enterText(composer(), 'o');
       await tester.pump();
 
@@ -981,7 +1012,7 @@ void main() {
   });
 
   group('layout', () {
-    testWidgets('the prompt, space, new line and slash keys are on screen at 412dp', (tester) async {
+    testWidgets('Shift + Left and the prompt keys fit at 412dp, with the composer keys next', (tester) async {
       tester.view.physicalSize = const Size(412, 892);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -989,13 +1020,20 @@ void main() {
 
       Rect rectOf(Finder f) => tester.getRect(f);
       Finder key(IconData icon) => find.descendant(of: find.byType(ListView), matching: find.byIcon(icon));
+      expect(rectOf(find.bySemanticsLabel('Shift + Left')).right, lessThan(412));
       expect(rectOf(find.text('esc')).right, lessThan(412));
       expect(rectOf(key(LucideIcons.arrowUp)).right, lessThan(412));
       expect(rectOf(key(LucideIcons.arrowDown)).right, lessThan(412));
       expect(rectOf(key(LucideIcons.cornerDownLeft)).right, lessThan(412));
       expect(rectOf(key(LucideIcons.space)).right, lessThan(412));
-      expect(rectOf(key(LucideIcons.pilcrow)).right, lessThan(412));
-      expect(rectOf(find.text('/')).right, lessThan(412));
+      await tester.scrollUntilVisible(
+        key(LucideIcons.pilcrow),
+        100,
+        scrollable: find.descendant(of: find.byType(QuickKeys), matching: find.byType(Scrollable)),
+      );
+      await tester.pump();
+      expect(key(LucideIcons.pilcrow).hitTestable(), findsOneWidget);
+      expect(find.text('/').hitTestable(), findsOneWidget);
       await teardown(tester);
     });
 
