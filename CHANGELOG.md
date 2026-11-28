@@ -4,10 +4,21 @@ What changed for the person using herdr mobile, newest first. Versions follow
 `0.1.x` patch releases; each section is the release notes of its GitHub
 release.
 
-## [Unreleased]
+## [0.1.72] - 2026-11-28
 
-- `Check for updates` reads releases from `6seven/herdr-mobile`.
-- In agent and shell panes, `shift+←` is the first quick key. Hold it to repeat.
+### Update the personal Android app from GitHub
+
+Download the APK from this release and install it over your personal build
+to keep your machines and settings. If you installed build 5109, you can
+also get this update directly in the app.
+
+> [!TIP]
+> Try it: in `Settings`, open `About` and tap `Check for updates`.
+
+- Updates come from `6seven/herdr-mobile`. Older personal builds switch to
+  this repository when you install this APK.
+- In agent and shell panes, the first quick key sends `shift+←`. Hold it to
+  repeat.
 
 ## [0.1.71] - 2026-11-28
 
