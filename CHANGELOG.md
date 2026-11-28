@@ -4,11 +4,24 @@ What changed for the person using herdr mobile, newest first. Versions follow
 `0.1.x` patch releases; each section is the release notes of its GitHub
 release.
 
-## [Unreleased]
+## [0.1.73] - 2026-11-28
 
-- Open `Pane options` in a terminal and choose `Close workspace…` to see
-  which workspace, panes and active agents are affected. Hold to close it
-  and return to the previous screen. Saved files and Git worktrees stay on disk.
+[![Watch what's new · 1 change · 0:08 · 1.5 MB](https://github.com/6seven/herdr-mobile/releases/download/v0.1.73/0.1.73-whats-new.jpg)](https://github.com/6seven/herdr-mobile/releases/download/v0.1.73/0.1.73-whats-new.mp4)
+
+### Close a workspace from its terminal
+
+Before you close a workspace, see which machine it belongs to, how many
+tabs and panes will close, and how many agents are working or waiting.
+
+> [!TIP]
+> Try it: in a terminal, tap the ⋯ menu (`Pane options`), choose
+> `Close workspace…`, then hold `Close workspace` to confirm.
+
+- Programs in the workspace stop. Saved files and Git worktrees stay on disk.
+- If the connection drops during closing, you can check whether the workspace
+  closed before trying again.
+
+![The confirmation shows three panes and one working agent on Mac mini.](https://github.com/6seven/herdr-mobile/releases/download/v0.1.73/0.1.73-close-workspace.png)
 
 ## [0.1.72] - 2026-11-28
 
