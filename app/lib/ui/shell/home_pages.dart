@@ -5,10 +5,11 @@ import 'package:flutter/material.dart';
 import '../../data/repositories/app_update.dart';
 import '../features/machines/machines_screen.dart';
 import '../features/settings/settings_screen.dart';
+import '../features/workbench/workbench_screen.dart';
 
 /// Where the app can send the person on the home screen: the Agents board
 /// itself, or one of the two pages its header opens.
-enum HomePage { agents, machines, settings }
+enum HomePage { agents, machines, settings, workbench }
 
 /// Opens Machines and Settings, the pages reached from the Agents board's
 /// header (the machines chip, the gear), from its connection strip and from a
@@ -66,6 +67,7 @@ class _HomePageRoute extends MaterialPageRoute<void> {
     : super(
         builder: (_) => switch (page) {
           HomePage.machines => const MachinesScreen(),
+          HomePage.workbench => const WorkbenchScreen(),
           HomePage.settings => SettingsScreen(update: update),
           HomePage.agents => throw StateError('home isn’t a pushed page'),
         },

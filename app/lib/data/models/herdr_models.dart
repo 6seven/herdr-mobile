@@ -345,6 +345,7 @@ class Pane {
     required this.agent,
     required this.status,
     this.label,
+    this.terminalId,
     this.completionSeq,
     this.session,
     this.metadataTitle,
@@ -361,6 +362,7 @@ class Pane {
     final metadataTitle = _hostText(j['title']);
     return Pane(
       id: j['pane_id'] as String,
+      terminalId: j['terminal_id'] as String?,
       workspaceId: j['workspace_id'] as String,
       tabId: j['tab_id'] as String,
       focused: j['focused'] == true,
@@ -384,6 +386,7 @@ class Pane {
 
   final String id;
   final String workspaceId;
+  final String? terminalId;
   final String tabId;
   final bool focused;
   final String? cwd;
@@ -427,6 +430,7 @@ class Pane {
 
   Map<String, dynamic> toJson() => {
     'pane_id': id,
+    if (terminalId != null) 'terminal_id': terminalId,
     'workspace_id': workspaceId,
     'tab_id': tabId,
     'focused': focused,
@@ -450,6 +454,7 @@ class Pane {
       other.id == id &&
       other.workspaceId == workspaceId &&
       other.tabId == tabId &&
+      other.terminalId == terminalId &&
       other.focused == focused &&
       other.cwd == cwd &&
       other.title == title &&
@@ -468,6 +473,7 @@ class Pane {
   int get hashCode => Object.hash(
     id,
     workspaceId,
+    terminalId,
     tabId,
     focused,
     cwd,
@@ -487,6 +493,7 @@ class Pane {
   Pane withStatus(AgentStatus status) => Pane(
     id: id,
     workspaceId: workspaceId,
+    terminalId: terminalId,
     tabId: tabId,
     focused: focused,
     cwd: cwd,
@@ -506,6 +513,7 @@ class Pane {
   Pane withCompletionSeq(int? seq) => Pane(
     id: id,
     workspaceId: workspaceId,
+    terminalId: terminalId,
     tabId: tabId,
     focused: focused,
     cwd: cwd,
@@ -527,6 +535,7 @@ class Pane {
 /// event alike (see [snapshotWireFields]).
 const paneWireFields = <String, Object>{
   'pane_id': true,
+  'terminal_id': true,
   'workspace_id': true,
   'tab_id': true,
   'focused': true,

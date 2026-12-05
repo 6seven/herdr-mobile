@@ -12,8 +12,7 @@ fi
 
 cd app
 "$flutter_bin/flutter" build apk --release --target-platform android-arm,android-arm64 \
-  --split-debug-info=build/symbols --android-project-arg=appIdSuffix=.local \
-  --dart-define=HERDR_USE_UPSTREAM_HOST=true
+  --split-debug-info=build/symbols --android-project-arg=appIdSuffix=.local
 
 dist="$root/local/builds/$version_build"
 apk="herdr-mobile-${version_build%+*}.apk"

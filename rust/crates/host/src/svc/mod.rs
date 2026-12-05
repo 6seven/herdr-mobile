@@ -4,6 +4,7 @@
 pub mod fs;
 pub mod keeper;
 pub mod made;
+pub mod pmgr;
 pub mod ports;
 pub mod search;
 pub mod thumb;

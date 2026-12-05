@@ -315,12 +315,17 @@ copy. The first personal build uses this Mac's Android debug keystore.
 
 For the next phone update, first bump the patch version in `app/pubspec.yaml`
 and `app/lib/data/app_info.dart`, and increment the `+N` Android build number.
-Run the script and attach its APK and checksum to a published, stable
-`vX.Y.Z` release on the fork. The updater compares X.Y.Z.
+Attach the script’s APK and checksum to a stable `vX.Y.Z` release on the fork.
+Include the four matching macOS and Linux host binaries, `herdr-host-SHA256SUMS`
+and `install-host.sh` so the phone can install its pinned helper on connection.
+The updater compares X.Y.Z.
 The 0.1.71+5109 build switches the phone to the
-fork and can be installed directly over 0.1.71+5108. APK-only builds use
-the upstream 0.1.71 host helper. When the host protocol changes, ship the
-corresponding helper as part of a full release.
+fork and can be installed directly over 0.1.71+5108. Workbench requires the
+matching fork build of `herdr-host`, `pmgr-redmine` with mobile protocol 1,
+and pmgr with `GET /mobile/workbench` on the selected machine. For a local
+APK, place the executable helpers at `~/.herdr-mobile/bin/herdr-host-<app version>`
+and `~/.local/bin/pmgr-redmine` on that machine. Usage reads the desktop
+helper's account cache and also works when the pmgr HTTP service is offline.
 
 ### What the in-app update reads from a release
 

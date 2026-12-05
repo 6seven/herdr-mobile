@@ -45,7 +45,7 @@ missing instead of pretending:
 There are no agent sessions, no file uploads (so nothing can be attached to a
 message), no `Ports` list, and `Made` shows `Status unknown` for servers, because
 all of those need the helper. For the personal APK, the manual install is
-`curl -fsSL https://github.com/tuan3w/herdr-mobile/releases/download/v0.1.71/install-host.sh | VERSION=v0.1.71 sh`.
+`curl -fsSL https://github.com/6seven/herdr-mobile/releases/download/v0.1.74/install-host.sh | VERSION=v0.1.74 sh`.
 A machine with no internet at all can take the release's
 `herdr-host-<os>-<arch>`, `herdr-host-SHA256SUMS` and `install-host.sh` by
 other means and run

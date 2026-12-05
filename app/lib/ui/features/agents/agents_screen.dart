@@ -357,6 +357,17 @@ class _AgentsScreenState extends State<AgentsScreen> with RestorationMixin {
           // next step (Retry, Approve, or Machines), which words in a subtitle
           // cannot. It sits right under the header, where the status line is,
           // and both come back with the top of the list.
+          RowList(
+            rows: [
+              ActionRow(
+                id: 'workbench',
+                title: 'Workbench',
+                icon: LucideIcons.panelsTopLeft,
+                chevron: true,
+                onTap: () => widget.pages.open(context, HomePage.workbench),
+              ),
+            ],
+          ),
           if (troubled.isNotEmpty)
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: Gap.gutter),

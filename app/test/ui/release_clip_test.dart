@@ -7,15 +7,16 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herdr_mobile/data/models/machine_profile.dart';
-import 'package:herdr_mobile/ui/core/kit.dart';
-import 'package:herdr_mobile/ui/features/machines/machine_screen.dart';
 import 'package:herdr_mobile/ui/features/pane/pane_screen.dart';
+import 'package:herdr_mobile/ui/shell/home_shell.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/clip_recorder.dart';
 import '../support/shot.dart';
+import '../support/workbench_host.dart';
 import 'board_support.dart';
-import 'ui_harness.dart' show settle, snapshotWith;
+import 'ui_harness.dart' show settle;
 
 void main() {
   if (Platform.environment['RELEASE_CLIP'] != '1') {
@@ -25,68 +26,55 @@ void main() {
   final dir = Platform.environment['RELEASE_CLIP_DIR'] ?? '/tmp/release_clip';
   setUpAll(loadAppFonts);
 
-  testWidgets('0.1.73 closes the workspace from its terminal', (tester) async {
-    const docsPane = (id: 'w2:p1', ws: 'w2', agent: null, status: 'idle');
-    const docsWorkspace = (id: 'w2', label: 'docs');
-    const titles = {'w1:p1': 'Release checks', 'w1:p2': 'Tests', 'w1:p3': 'Shell', 'w2:p1': 'Documentation'};
-    final snapshot = snapshotWith(
-      const [
-        (id: 'w1:p1', ws: 'w1', agent: null, status: 'idle'),
-        (id: 'w1:p2', ws: 'w1', agent: 'codex', status: 'working'),
-        (id: 'w1:p3', ws: 'w1', agent: null, status: 'idle'),
-        docsPane,
-      ],
-      workspaces: const [(id: 'w1', label: 'herdr-mobile'), docsWorkspace],
-      title: (id) => titles[id]!,
-      cwd: (id) => id == docsPane.id ? '/projects/docs' : '/projects/herdr-mobile',
-    );
-    snapshot['version'] = '0.9.5';
-    final h = await BoardHarness.create([
-      (profile: MachineProfile(id: 'mac', label: 'Mac mini', host: 'mac.test', username: 'test'), snapshot: snapshot),
+  testWidgets('0.1.74 opens a project workspace and checks usage on the same machine', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final host = WorkbenchHost();
+    final board = await BoardHarness.create([
+      (
+        profile: MachineProfile(id: 'mac', label: 'Mac mini', username: 'test', host: 'mac.test', session: 'pmgr'),
+        snapshot: host.snapshot,
+      ),
     ]);
-    final transport = h.transports['mac']!;
-    transport.paneText = '\$ git branch --show-current\nrelease/mobile\n\n\$ ';
-    transport.answers['workspace.close'] = {'type': 'workspace_closed'};
+    final transport = board.transports['mac']!;
+    transport.onHostCall = host.answer;
+    transport.paneText = '\$ git branch --show-current\nmain\n\n\$ ';
     final rec = ClipRecorder(dir);
     try {
       await shoot(
         tester,
-        MachineScreen(machine: h.fleet.connection('mac')!),
+        const HomeShell(),
         '$dir/last.png',
-        wrap: (app) => MultiProvider(providers: h.providers, child: rec.wrap(app)),
+        wrap: (app) => MultiProvider(providers: board.providers, child: rec.wrap(app)),
         pump: (t) async {
           await settle(t);
-          await t.tap(find.text('Release checks'));
-          await settle(t);
-          rec.chapter(1, 1, 'Close a workspace from its terminal', top: true);
-          await rec.hold(t, const Duration(milliseconds: 900));
-          await rec.tap(t, find.byTooltip('Pane options'), 'Open pane options');
+          rec.chapter(1, 2, 'Open a project workspace');
+          await rec.hold(t, const Duration(milliseconds: 600));
+          await rec.tap(t, find.text('Workbench'), 'Open Workbench');
           await rec.hold(t, const Duration(milliseconds: 950));
-          await rec.tap(t, find.text('Close workspace…'), 'Choose Close workspace');
-          await rec.hold(t, const Duration(milliseconds: 2100));
-          expect(find.text('Close herdr-mobile?'), findsOneWidget);
-          expect(transport.calls.where((call) => call.$1 == 'workspace.close'), isEmpty);
-
-          await rec.longPress(t, find.byType(HoldConfirmButton), 'Hold to close', hold: const Duration(seconds: 1));
-          expect(transport.calls.where((call) => call.$1 == 'workspace.close').single.$2, {'workspace_id': 'w1'});
-          transport.snapshot = snapshotWith(
-            const [docsPane],
-            workspaces: const [docsWorkspace],
-            title: (id) => titles[id]!,
-            cwd: (_) => '/projects/docs',
-          )..['version'] = snapshot['version'];
-          await h.fleet.connection('mac')!.refresh();
-          await rec.hold(t, const Duration(milliseconds: 1350));
-          expect(find.byType(PaneScreen), findsNothing);
-          expect(find.text('Documentation'), findsOneWidget);
-          expect(find.text('Release checks'), findsNothing);
+          await rec.tap(t, find.text('Projects'), 'Choose Projects');
+          await rec.hold(t, const Duration(milliseconds: 1300));
+          await rec.tap(t, find.text('Canopy').first, 'Open the project terminal');
+          await rec.hold(t, const Duration(milliseconds: 1200));
+          expect(find.byType(PaneScreen), findsOneWidget);
+          expect(host.writes, isEmpty);
+          await rec.tap(t, find.byTooltip('Back').last, 'Back to projects');
+          await rec.hold(t, const Duration(milliseconds: 500));
+          await rec.tap(t, find.byTooltip('Back').last, 'Back to Workbench');
+          await rec.hold(t, const Duration(milliseconds: 500));
+          rec.chapter(2, 2, 'Check usage on this machine');
+          await rec.tap(t, find.text('Usage'), 'Open Usage');
+          await rec.hold(t, const Duration(milliseconds: 1500));
+          expect(find.text('Quotas'), findsOneWidget);
+          await rec.tap(t, find.text('Daily'), 'View daily token counts');
+          await rec.hold(t, const Duration(milliseconds: 1400));
+          expect(find.textContaining('2,050'), findsWidgets);
         },
       );
       expect(tester.takeException(), isNull);
       rec.finish();
     } finally {
       await tester.pumpWidget(const SizedBox());
-      h.dispose();
+      board.dispose();
     }
   });
 }

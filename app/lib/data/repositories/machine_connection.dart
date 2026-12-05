@@ -18,6 +18,7 @@ import '../words/error_words.dart';
 import 'reviewed_state.dart';
 import 'screen_waits.dart';
 import 'web_preview.dart';
+import 'workbench_repository.dart';
 
 enum LinkState {
   /// First connection attempt in flight.
@@ -225,6 +226,10 @@ class MachineConnection extends ChangeNotifier {
   /// What listens on this machine and which "made" things are still there, as
   /// the agent helper says ([HostPorts]).
   late final HostPorts ports = HostPorts(_api.transport);
+
+  int _workbenchGeneration = 0;
+  int get workbenchGeneration => _workbenchGeneration;
+  late final workbench = WorkbenchRepository(profile, _api, () => isLive, () => _workbenchGeneration);
 
   LinkState get state => _state;
   String? get error => _error;
@@ -1177,6 +1182,7 @@ class MachineConnection extends ChangeNotifier {
   void _set(LinkState s, {String? error}) {
     if (_disposed || (_state == s && _error == error)) return;
     if (s != LinkState.approval) _approvalUrl = null;
+    if (_state != s) _workbenchGeneration++;
     _state = s;
     _error = error;
     notifyListeners();

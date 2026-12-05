@@ -4,6 +4,31 @@ What changed for the person using herdr mobile, newest first. Versions follow
 `0.1.x` patch releases; each section is the release notes of its GitHub
 release.
 
+## [0.1.74] - 2026-12-05
+
+[![Watch what's new · 2 changes · 0:11 · 1.4 MB](https://github.com/6seven/herdr-mobile/releases/download/v0.1.74/0.1.74-whats-new.jpg)](https://github.com/6seven/herdr-mobile/releases/download/v0.1.74/0.1.74-whats-new.mp4)
+
+### Open workspaces from your phone
+
+Workbench lists your assigned issues, projects and workspaces on the selected machine. Reopen a project’s existing terminal or open an issue after checking which project it belongs to.
+
+> [!TIP]
+> Try it: on the Agents screen, tap `Workbench`, then `Projects` and the project you want to open.
+
+- Use `Issues` to read an issue and check its project before opening the workspace.
+- The lists and usage statistics need a desktop pmgr installation with mobile workbench support. Live Herdr panes also appear under `Workspaces`.
+
+![The Projects list shows an existing workspace and a project that can be opened.](https://github.com/6seven/herdr-mobile/releases/download/v0.1.74/0.1.74-project-workspaces.png)
+
+### See usage on each machine
+
+Usage shows the selected machine’s Codex and Gemini quotas, daily token counts and project totals for `OpenCode`. Each sample shows when it was collected.
+
+> [!TIP]
+> Try it: in `Workbench`, tap `Usage`, then `Daily` to see token counts by day.
+
+![The Usage page shows daily token counts for the selected machine.](https://github.com/6seven/herdr-mobile/releases/download/v0.1.74/0.1.74-machine-usage.png)
+
 ## [0.1.73] - 2026-11-28
 
 [![Watch what's new · 1 change · 0:08 · 1.5 MB](https://github.com/6seven/herdr-mobile/releases/download/v0.1.73/0.1.73-whats-new.jpg)](https://github.com/6seven/herdr-mobile/releases/download/v0.1.73/0.1.73-whats-new.mp4)

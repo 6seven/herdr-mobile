@@ -350,6 +350,142 @@
       ]
     },
     {
+      "name": "pmgr",
+      "methods": [
+        {
+          "name": "capabilities",
+          "kind": "call",
+          "class": "interactive",
+          "summary": "Workbench protocol and known Herdr target bindings",
+          "args": {},
+          "result": {
+            "ok": true,
+            "result": {
+              "protocol": 1,
+              "herdr_session": "pmgr",
+              "bindings": []
+            }
+          }
+        },
+        {
+          "name": "issues",
+          "kind": "call",
+          "class": "interactive",
+          "summary": "Open Redmine issues assigned to the current user",
+          "args": {
+            "query": "login"
+          },
+          "result": {
+            "ok": true,
+            "result": {
+              "items": [],
+              "count": 0
+            }
+          }
+        },
+        {
+          "name": "issue",
+          "kind": "call",
+          "class": "interactive",
+          "summary": "Issue detail, effective project binding and workspace",
+          "args": {
+            "redmine_id": "office",
+            "id": "42"
+          },
+          "result": {
+            "ok": true,
+            "result": {
+              "issue_id": "42",
+              "project_binding": {
+                "source": "none"
+              }
+            }
+          }
+        },
+        {
+          "name": "projects",
+          "kind": "call",
+          "class": "interactive",
+          "summary": "Registered projects on this machine",
+          "args": {},
+          "result": {
+            "ok": true,
+            "result": {
+              "items": [],
+              "count": 0
+            }
+          }
+        },
+        {
+          "name": "workspaces",
+          "kind": "call",
+          "class": "interactive",
+          "summary": "Registered workspaces on this machine",
+          "args": {},
+          "result": {
+            "ok": true,
+            "result": {
+              "items": [],
+              "count": 0
+            }
+          }
+        },
+        {
+          "name": "bind",
+          "kind": "call",
+          "class": "interactive",
+          "summary": "Set a missing main project for one issue",
+          "args": {
+            "redmine_id": "office",
+            "id": "42",
+            "project_id": "game"
+          },
+          "result": {
+            "ok": true,
+            "result": {
+              "main_project": {
+                "id": "game"
+              }
+            }
+          }
+        },
+        {
+          "name": "open",
+          "kind": "call",
+          "class": "interactive",
+          "summary": "Reopen a target in the connected Herdr session without desktop focus",
+          "args": {
+            "kind": "project",
+            "id": "game"
+          },
+          "result": {
+            "ok": true,
+            "result": {
+              "session": "pmgr",
+              "workspace_id": "w1",
+              "tab_id": "w1:t1",
+              "pane_id": "w1:p1",
+              "terminal_id": "term_example"
+            }
+          }
+        },
+        {
+          "name": "usage",
+          "kind": "call",
+          "class": "interactive",
+          "summary": "Desktop usage for this machine's current accounts",
+          "args": {
+            "cached_only": true
+          },
+          "result": {
+            "ok": false,
+            "code": "USAGE_NO_CACHE",
+            "message": "No matching usage snapshot"
+          }
+        }
+      ]
+    },
+    {
       "name": "ports",
       "methods": [
         {

@@ -110,7 +110,8 @@ fn cell(rng: &mut Rng) -> String {
         if i > 0 && rng.below(3) > 0 {
             s.push(' ');
         }
-        s.push_str(rng.pick(PIECES));
+        let piece = rng.pick(PIECES);
+        s.push_str(piece);
     }
     s
 }
